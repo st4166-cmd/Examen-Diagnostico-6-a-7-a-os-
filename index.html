@@ -1,0 +1,624 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Play, Volume2, ArrowRight, CheckCircle2, Award, 
+  Camera, BookOpen, Mic, PenTool, Brain, Ear, Smile, AlertTriangle
+} from 'lucide-react';
+
+
+// --- DATA: RÚBRICA Y NIVELES ---
+const LEVELS = [
+  { id: 1, name: "Smart Heroes 1 (Nivel A1.1)", justification: "El estudiante se encuentra en una etapa de alfabetización inicial. Muestra nociones hiper-básicas o nulas de comandos, números (1-10) y colores. Requiere un entorno lúdico basado en TPR." },
+  { id: 2, name: "Smart Heroes 2 (Nivel A1.2)", justification: "Reconoce el abecedario e instrucciones aisladas, pero carece de la estructura gramatical elemental (Verbo To Be, demostrativos y posesivos) para describir familia, emociones o partes de la casa." },
+  { id: 3, name: "Smart Heroes 3 (Nivel A1+)", justification: "Describe su entorno de forma estática. Comete errores críticos al intentar expresar rutinas diarias continuas, reglas de tercera persona (-s/-es), o habilidades condicionales con 'Can'." },
+  { id: 4, name: "Smart Heroes 4 (Nivel A2.1)", justification: "Demuestra fluidez en rutinas en presente. Su limitación radica en funciones comunicativas de orientación espacial compleja (direcciones, mapas) y consejos de salud utilizando 'Should/Shouldn'." },
+  { id: 5, name: "Smart Heroes 5 (Nivel A2.2)", justification: "Maneja adverbios de frecuencia y recomendaciones de salud. Carece de herramientas sintácticas para narrar experiencias en pasado, cuantificar abstractos (Too much/many) o planes futuros con 'Going to'." },
+  { id: 6, name: "Smart Heroes 6 (Nivel A2+)", justification: "Interactúa en la vida real con soltura. Su tope se encuentra en la decodificación de textos abstractos largos (biografías), el uso preciso de adjetivos superlativos largos y cláusulas relativas (which, where)." },
+  { id: 7, name: "Perfil de Egreso Completo (B1 Inicial)", justification: "Posee una competencia lingüística sólida que supera los estándares de la serie escolar primaria actual. Es capaz de conceptualizar hechos científicos y producir textos complejos. Listo para Secundaria." }
+];
+
+// --- DATA: PREGUNTAS POR CATEGORÍA ---
+const CATEGORIES = [
+  {
+    id: 'listening',
+    title: 'Listening',
+    icon: <Ear className="w-8 h-8 text-blue-500" />,
+    instruction: "¡Hola, pequeño héroe! Escucha con mucha atención tocando la bocina 🔊. Después, escoge el dibujo correcto. ¡Tú puedes!",
+    questions: [
+      { id: 'L1', level: 1, type: 'audio-visual', script: "Look! It's a big backpack. The backpack is blue.", options: [{ text: "🎒🔵", label: "Mochila azul", correct: true }, { text: "🎒🔴", label: "Mochila roja", correct: false }, { text: "📘", label: "Libro azul", correct: false }] },
+      { id: 'L2', level: 2, type: 'audio-visual', script: "Where is my toy robot? Oh, look! The robot is under the bed.", options: [{ text: "🤖🛏️⬇️", label: "Robot bajo la cama", correct: true }, { text: "🤖📦", label: "Robot en caja", correct: false }, { text: "🤖🛏️⬆️", label: "Robot sobre la cama", correct: false }] },
+      { id: 'L3', level: 3, type: 'audio-visual', script: "Every day, Mike wakes up early. He has breakfast with his family at eight o'clock.", options: [{ text: "👦🥣🕗", label: "Niño desayunando 8:00", correct: true }, { text: "👦💤", label: "Niño durmiendo", correct: false }, { text: "👦⚽🕓", label: "Jugando 4:00", correct: false }] },
+      { id: 'L4', level: 4, type: 'audio-visual', script: "Go straight ahead and turn right. The pet shop is next to the big hospital.", options: [{ text: "🏥🐾", label: "Tienda junto al hospital", correct: true }, { text: "🏫🐾", label: "Tienda junto a escuela", correct: false }, { text: "🏥🚒", label: "Bomberos junto al hospital", correct: false }] },
+      { id: 'L5', level: 5, type: 'audio-visual', script: "Last Saturday, Lucy didn't go to the beach. She stayed at home and cooked a delicious chocolate cake with her grandmother.", options: [{ text: "👵👧🎂", label: "Abuela y niña horneando", correct: true }, { text: "👧🏖️", label: "Niña en la playa", correct: false }, { text: "👧📺", label: "Niña viendo TV", correct: false }] },
+      { id: 'L6', level: 6, type: 'audio-visual', script: "The monkey lives in the jungle. It has a long tail and it is much smaller than the brown bear.", options: [{ text: "🐒🌴🐻", label: "Mono pequeño junto a oso grande", correct: true }, { text: "🐻‍❄️🐟", label: "Oso polar", correct: false }, { text: "🦍🚫", label: "Mono grande en jaula", correct: false }] },
+      { id: 'L7', level: 7, type: 'audio-visual', script: "Many years ago, Neil Armstrong became a famous astronaut. In 1969, he traveled in a big rocket and became the first human to walk on the moon.", options: [{ text: "👨‍🚀🚀🌖", label: "Astronauta en la luna", correct: true }, { text: "👨‍🔬🔬", label: "Científico", correct: false }, { text: "👨‍✈️✈️", label: "Piloto", correct: false }] }
+    ]
+  },
+  {
+    id: 'grammar',
+    title: 'Grammar & Vocabulary',
+    icon: <Brain className="w-8 h-8 text-purple-500" />,
+    instruction: "¡Hola, pequeño héroe! Mira las imágenes con atención y selecciona la respuesta correcta para completar la frase. ¡Es muy fácil!",
+    questions: [
+      { id: 'G1', level: 1, type: 'text-visual', visual: "✏️✏️✏️✏️", text: "Look at the picture. How many pencils are there?", options: [{ text: "Two", correct: false }, { text: "Four", correct: true }, { text: "Ten", correct: false }] },
+      { id: 'G2', level: 2, type: 'text-visual', visual: "👧👨", text: 'Look at the picture of the girl and her father. "This is ______ dad."', options: [{ text: "my", correct: false }, { text: "his", correct: false }, { text: "her", correct: true }] },
+      { id: 'G3', level: 3, type: 'text-visual', visual: "👦⚽", text: 'Look at the boy with the soccer ball. "He ______ play soccer very well."', options: [{ text: "can", correct: true }, { text: "can't", correct: false }, { text: "is", correct: false }] },
+      { id: 'G4', level: 4, type: 'text-visual', visual: "🤒🛏️", text: '"Tom has a fever. He ______ stay in bed."', options: [{ text: "never", correct: false }, { text: "should", correct: true }, { text: "shouldn't", correct: false }, { text: "always", correct: false }] },
+      { id: 'G5', level: 5, type: 'text-visual', visual: "🌳🗑️👧👦", text: '"Yesterday, we ______ at the park cleaning the green areas."', options: [{ text: "are", correct: false }, { text: "was", correct: false }, { text: "were", correct: true }, { text: "going to", correct: false }] },
+      { id: 'G6', level: 6, type: 'text-visual', visual: "🐆💨🦁🐕", text: 'Look at the three animals: a dog, a lion, and a cheetah. "The cheetah is the ______ animal of all."', options: [{ text: "faster", correct: false }, { text: "fastest", correct: true }, { text: "more fast", correct: false }, { text: "fast", correct: false }] }
+    ]
+  },
+  {
+    id: 'reading',
+    title: 'Reading',
+    icon: <BookOpen className="w-8 h-8 text-green-500" />,
+    instruction: "Lee esta pequeña historia mágica con tu dedito. Después, escoge la respuesta correcta a la pregunta.",
+    questions: [
+      { id: 'R1', level: 1, type: 'text-reading', story: "Hello! This is a dog. It is red.", text: "What color is the dog?", options: [{ text: "Blue", sticker: "🟦", correct: false }, { text: "Red", sticker: "🟥", correct: true }, { text: "Yellow", sticker: "🟨", correct: false }] },
+      { id: 'R2', level: 2, type: 'text-reading', story: "Today is sunny! My toy car is in the living room under the table.", text: "Where is the toy car?", options: [{ text: "On the sofa", sticker: "🛋️", correct: false }, { text: "In the kitchen", sticker: "🍳", correct: false }, { text: "Under the table", sticker: "🪑", correct: true }] },
+      { id: 'R3', level: 3, type: 'text-reading', story: "Lucy wakes up at seven o'clock. She has a delicious breakfast of milk and pancakes. Then she puts on her green school dress.", text: "What does Lucy do after breakfast?", options: [{ text: "She goes to bed", sticker: "🛏️", correct: false }, { text: "She gets dressed", sticker: "👗", correct: true }, { text: "She plays video games", sticker: "🎮", correct: false }] },
+      { id: 'R4', level: 4, type: 'text-reading', story: "Welcome to Toy Town! To go to the Bookstore, go straight ahead and turn left at the red light. It is next to the big supermarket.", text: "According to the text, where is the Bookstore?", options: [{ text: "Behind the school", sticker: "🏫", correct: false }, { text: "Next to the supermarket", sticker: "🛒", correct: true }, { text: "Far from the town", sticker: "🏜️", correct: false }, { text: "In front of the hospital", sticker: "🏥", correct: false }] },
+      { id: 'R5', level: 5, type: 'text-reading', story: "Last summer, my family traveled to a beautiful mountain. We lived in a small eco-cabin. We didn't waste water and always recycled our plastic trash.", text: "What did the family do to help the planet during vacation?", options: [{ text: "They built a skyscraper", sticker: "🏙️", correct: false }, { text: "They ate cereal", sticker: "🥣", correct: false }, { text: "They didn't waste water and recycled trash", sticker: "♻️💧", correct: true }, { text: "They went to a roller coaster", sticker: "🎢", correct: false }] },
+      { id: 'R6', level: 6, type: 'text-reading', story: "Thomas Alva Edison was a brilliant scientist born in 1847. He loved doing experiments. Although many people thought his ideas were crazy, he invented the light bulb because he was a very hardworking person who never gave up.", text: "Why did Thomas Edison successfully invent the light bulb?", options: [{ text: "He was clumsy", sticker: "🥴", correct: false }, { text: "He was a hardworking person who never gave up", sticker: "🧠💪", correct: true }, { text: "He wanted to travel", sticker: "🚀", correct: false }, { text: "He loved TV", sticker: "📺", correct: false }] }
+    ]
+  },
+  {
+    id: 'writing',
+    title: 'Writing',
+    icon: <PenTool className="w-8 h-8 text-orange-500" />,
+    instruction: "¡Vamos a escribir! Completa el espacio o toca las palabras en orden para formar la oración perfecta.",
+    questions: [
+      { id: 'W1', level: 1, type: 'fill-blank', visual: "📖", text: "Complete the missing letters: B _ _ K", options: [{ text: "O - A", correct: false }, { text: "O - O", correct: true }, { text: "A - E", correct: false }] },
+      { id: 'W2', level: 2, type: 'fill-blank', visual: "🌧️", text: '"It ______ rainy today."', options: [{ text: "am", correct: false }, { text: "is", correct: true }, { text: "are", correct: false }] },
+      { id: 'W3', level: 3, type: 'fill-blank', visual: "🍳", text: '"Every day, the chef ______ healthy food."', options: [{ text: "cook", correct: false }, { text: "cooks", correct: true }, { text: "cooking", correct: false }] },
+      { id: 'W4', level: 4, type: 'order-words', visual: "🪥", text: "Order the words to make a correct sentence:", words: ["always", "brush", "I", "teeth", "my"], correctOrder: ["I", "always", "brush", "my", "teeth"] },
+      { id: 'W5', level: 5, type: 'fill-blank', visual: "🌱👧👦", text: '"They ______ plant a tree tomorrow."', options: [{ text: "is going to", correct: false }, { text: "are going to", correct: true }, { text: "went to", correct: false }] },
+      { id: 'W6', level: 6, type: 'fill-blank', visual: "🏢📚", text: '"A library is a public building ______ you can read interesting books."', options: [{ text: "which", correct: false }, { text: "where", correct: true }, { text: "because", correct: false }] }
+    ]
+  },
+  {
+    id: 'speaking',
+    title: 'Speaking',
+    icon: <Mic className="w-8 h-8 text-red-500" />,
+    instruction: "¡Es hora de usar tu voz! Mira el dibujo, usa los stickers de ayuda y graba tu respuesta pulsando el micrófono.",
+    questions: [
+      { id: 'S1', level: 1, type: 'speaking-sim', audioPrompt: "What is your name and how are you today?", visual: "🦸‍♂️👋", stickers: ["'HELLO!'", "😃 HAPPY"], expected: "Hello, my name is... I am happy." },
+      { id: 'S2', level: 2, type: 'speaking-sim', audioPrompt: "Look at the window. What's the weather like?", visual: "🪟", stickers: ["☀️ SUNNY", "🌡️ HOT"], expected: "It is sunny and hot." },
+      { id: 'S3', level: 3, type: 'speaking-sim', audioPrompt: "What do you like doing in your free time?", visual: "🏫🛝", stickers: ["📚 READING", "🚲 RIDING A BIKE"], expected: "I like reading comics / riding a bike." },
+      { id: 'S4', level: 4, type: 'speaking-sim', audioPrompt: "What is the advice when a person has a headache?", visual: "🤕", stickers: ["💊 TAKE PILL", "🛏️ STAY IN BED"], expected: "You should take a painkiller / stay in bed." },
+      { id: 'S5', level: 5, type: 'speaking-sim', audioPrompt: "What are your responsibilities at home after school?", visual: "🏠✨", stickers: ["🛏️ MAKE BED", "🍽️ WASH DISHES"], expected: "I have to make my bed / wash the dishes." },
+      { id: 'S6', level: 6, type: 'speaking-sim', audioPrompt: "How can we protect wild animals in the jungle?", visual: "🌴🐒", stickers: ["🌱 PLANT TREES", "🚫 DON'T CUT TREES"], expected: "We should plant trees and shouldn't cut trees." }
+    ]
+  }
+];
+
+export default function App() {
+  const [appState, setAppState] = useState('onboarding'); // onboarding, intro-category, question, results
+  
+  // Datos del usuario
+  const [studentName, setStudentName] = useState('');
+  const [studentAge, setStudentAge] = useState('');
+  const [showError, setShowError] = useState(false);
+
+  // Progreso del examen
+  const [currentCategoryIndex, setCurrentCategoryIndex] = useState(0);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  
+  // Respuestas y Evaluación (Lógica de Cascada)
+  const [allAnswers, setAllAnswers] = useState([]); // Guarda { qId, category, level, isCorrect }
+  const [assignedLevel, setAssignedLevel] = useState(null); // Nivel final calculado
+  const [isExamFinished, setIsExamFinished] = useState(false);
+
+  // Estado para la pregunta actual
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [orderedWords, setOrderedWords] = useState([]); // Para preguntas de ordenar
+  const [isRecording, setIsRecording] = useState(false); // Para speaking
+  const [hasRecorded, setHasRecorded] = useState(false);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+
+  const startExam = () => {
+    if (studentName.trim() === '' || studentAge === '') {
+      setShowError(true);
+      return;
+    }
+    setShowError(false);
+    setAppState('intro-category');
+  };
+
+  const playAudioSimulation = (text) => {
+    setAudioPlaying(true);
+    // Simulación visual de que el audio se reproduce
+    setTimeout(() => {
+      setAudioPlaying(false);
+    }, 2500);
+    
+    // Opcional: Usar Web Speech API si está disponible para darle un toque real
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.9; // Más lento para niños
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const handleNextQuestion = () => {
+    const category = CATEGORIES[currentCategoryIndex];
+    const question = category.questions[currentQuestionIndex];
+    
+    let isCorrect = false;
+
+    // Verificar respuesta según el tipo
+    if (question.type === 'order-words') {
+      isCorrect = orderedWords.join(' ') === question.correctOrder.join(' ');
+    } else if (question.type === 'speaking-sim') {
+      // En simulación, asumimos que el maestro evaluará el speaking real, 
+      // para la demo la marcamos correcta si grabó algo.
+      isCorrect = hasRecorded; 
+    } else {
+      isCorrect = question.options[selectedOption]?.correct === true;
+    }
+
+    const newAnswer = {
+      qId: question.id,
+      category: category.id,
+      level: question.level,
+      isCorrect: isCorrect,
+      questionText: question.text || question.script || question.audioPrompt,
+      expectedAnswer: question.type === 'order-words' ? question.correctOrder.join(' ') : 
+                      question.type === 'speaking-sim' ? question.expected :
+                      question.options.find(o => o.correct)?.text || question.options.find(o => o.correct)?.label
+    };
+
+    setAllAnswers(prev => [...prev, newAnswer]);
+
+    // LÓGICA DE CASCADA (Evaluación por nivel al terminar un "bloque" de nivel)
+    // Nota: Como la app avanza por categoría y no por libro, la evaluación
+    // se calcula al final sobre el total de respuestas recopiladas.
+    // (Si se deseara cortar *durante* el examen, requeriría reordenar las preguntas 
+    // por Nivel en lugar de Categoría). Lo calcularemos al final.
+
+    // Limpiar estados locales de pregunta
+    setSelectedOption(null);
+    setOrderedWords([]);
+    setHasRecorded(false);
+
+    // Avanzar
+    if (currentQuestionIndex < category.questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    } else {
+      // Fin de la categoría
+      if (currentCategoryIndex < CATEGORIES.length - 1) {
+        setCurrentCategoryIndex(currentCategoryIndex + 1);
+        setCurrentQuestionIndex(0);
+        setAppState('intro-category');
+      } else {
+        // Fin del examen completo
+        calculateFinalLevel([...allAnswers, newAnswer]);
+      }
+    }
+  };
+
+  const calculateFinalLevel = (finalAnswers) => {
+    // Implementación de la Rúbrica de Dominio (80%)
+    // Calculamos aciertos por nivel (Libro 1 al 6)
+    let assigned = LEVELS[6]; // Asumimos Perfil de Egreso por defecto
+    
+    for (let l = 1; l <= 6; l++) {
+      const answersForLevel = finalAnswers.filter(a => a.level === l);
+      if (answersForLevel.length === 0) continue;
+
+      const correctCount = answersForLevel.filter(a => a.isCorrect).length;
+      const percentage = (correctCount / answersForLevel.length) * 100;
+
+      // Si falla la regla del 80% en un nivel, se asigna ESE nivel (donde topó)
+      if (percentage < 80) {
+        assigned = LEVELS.find(lvl => lvl.id === l);
+        break; 
+      }
+    }
+
+    setAssignedLevel(assigned);
+    setAppState('results');
+  };
+
+  const handleRestart = () => {
+    setAppState('onboarding');
+    setStudentName('');
+    setStudentAge('');
+    setShowError(false);
+    setCurrentCategoryIndex(0);
+    setCurrentQuestionIndex(0);
+    setAllAnswers([]);
+    setAssignedLevel(null);
+    setSelectedOption(null);
+    setOrderedWords([]);
+    setIsRecording(false);
+    setHasRecorded(false);
+    setAudioPlaying(false);
+  };
+
+  if (appState === 'onboarding') {
+    return (
+      <div className="min-h-screen bg-blue-50 flex items-center justify-center p-4 font-sans">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-blue-400">
+          <div className="bg-blue-500 p-8 text-center text-white rounded-b-[40px]">
+            <Smile className="w-20 h-20 mx-auto mb-4 text-yellow-300" />
+            <h1 className="text-3xl font-black mb-2">Smart Heroes</h1>
+            <p className="text-lg opacity-90">Evaluación Diagnóstica</p>
+          </div>
+          
+          <div className="p-8">
+            <h2 className="text-xl font-bold text-gray-800 mb-6 text-center">¡Bienvenido, pequeño héroe! 🦸‍♂️🦸‍♀️</h2>
+            
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Escribe tu nombre completo aquí:</label>
+                <input 
+                  type="text" 
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  placeholder="Ej. Juan Pérez"
+                  className="w-full text-lg p-4 border-2 border-blue-200 rounded-xl focus:border-blue-500 focus:ring-0 transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">¿Cuántos años tienes?</label>
+                <div className="flex gap-4">
+                  {[6, 7].map(age => (
+                    <button
+                      key={age}
+                      onClick={() => setStudentAge(age)}
+                      className={`flex-1 py-4 text-2xl font-bold rounded-xl border-4 transition-all ${
+                        studentAge === age 
+                        ? 'border-orange-500 bg-orange-100 text-orange-600 scale-105' 
+                        : 'border-gray-200 bg-gray-50 text-gray-400 hover:border-gray-300'
+                      }`}
+                    >
+                      {age}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {showError && (
+                <div className="p-3 bg-red-100 text-red-600 text-sm font-bold rounded-lg flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5" />
+                  Por favor, escribe tu nombre y selecciona tu edad.
+                </div>
+              )}
+
+              <button 
+                onClick={startExam}
+                className="w-full mt-4 bg-orange-500 hover:bg-orange-600 text-white font-black text-xl py-5 rounded-2xl shadow-[0_6px_0_#c2410c] active:shadow-[0_0px_0_#c2410c] active:translate-y-[6px] transition-all"
+              >
+                ¡INICIAR MI AVENTURA! 🚀
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (appState === 'intro-category') {
+    const category = CATEGORIES[currentCategoryIndex];
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center border-4 border-gray-200 animate-in zoom-in duration-300">
+          <div className="w-24 h-24 mx-auto bg-gray-50 rounded-full flex items-center justify-center mb-6 shadow-inner border-2 border-gray-100">
+            {category.icon}
+          </div>
+          <h2 className="text-2xl font-black text-gray-800 mb-4 uppercase tracking-wider">{category.title}</h2>
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl mb-8 text-left">
+            <p className="text-lg text-blue-900 font-medium leading-relaxed">
+              {category.instruction}
+            </p>
+          </div>
+          <button 
+            onClick={() => setAppState('question')}
+            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl py-4 rounded-2xl shadow-[0_6px_0_#1d4ed8] active:shadow-[0_0px_0_#1d4ed8] active:translate-y-[6px] transition-all flex items-center justify-center gap-2"
+          >
+            <span>¡Entendido, vamos!</span>
+            <Play className="w-6 h-6 fill-current" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (appState === 'question') {
+    const category = CATEGORIES[currentCategoryIndex];
+    const question = category.questions[currentQuestionIndex];
+    
+    // Lógica para deshabilitar botón Siguiente
+    let isNextDisabled = true;
+    if (question.type === 'audio-visual' || question.type === 'text-visual' || question.type === 'text-reading' || question.type === 'fill-blank') {
+      isNextDisabled = selectedOption === null;
+    } else if (question.type === 'order-words') {
+      isNextDisabled = orderedWords.length !== question.words.length;
+    } else if (question.type === 'speaking-sim') {
+      isNextDisabled = !hasRecorded;
+    }
+
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="max-w-[400px] w-full h-[800px] max-h-[90vh] bg-white rounded-[40px] shadow-2xl relative flex flex-col border-[8px] border-gray-900 overflow-hidden">
+          
+          {/* Header Progress */}
+          <div className="bg-gray-100 p-4 pt-8 border-b border-gray-200">
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-sm font-bold text-gray-500 flex items-center gap-1">
+                {category.icon} {category.title}
+              </span>
+              <span className="text-xs font-black bg-white px-2 py-1 rounded-full shadow-sm text-gray-600">
+                Nivel {question.level}
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-2">
+              <div 
+                className="bg-green-500 h-2 rounded-full transition-all duration-500" 
+                style={{ width: `${((currentQuestionIndex) / category.questions.length) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Question Content */}
+          <div className="flex-1 overflow-y-auto p-6 scrollbar-hide pb-24 bg-[#f8fafc]">
+            
+            {/* TIPO: AUDIO VISUAL (LISTENING) */}
+            {question.type === 'audio-visual' && (
+              <div className="flex flex-col items-center">
+                <button 
+                  onClick={() => playAudioSimulation(question.script)}
+                  className={`w-24 h-24 rounded-full flex items-center justify-center mb-8 shadow-lg transition-all ${
+                    audioPlaying ? 'bg-blue-100 scale-110 shadow-blue-300' : 'bg-blue-500 hover:bg-blue-600 text-white'
+                  }`}
+                >
+                  <Volume2 className={`w-12 h-12 ${audioPlaying ? 'text-blue-500 animate-pulse' : ''}`} />
+                </button>
+                <div className="w-full space-y-4">
+                  {question.options.map((opt, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedOption(idx)}
+                      className={`w-full p-4 rounded-2xl border-4 text-center transition-all ${
+                        selectedOption === idx 
+                        ? 'border-green-500 bg-green-50 scale-[1.02]' 
+                        : 'border-gray-200 bg-white hover:border-gray-300'
+                      }`}
+                    >
+                      <span className="text-6xl block mb-2">{opt.text}</span>
+                      <span className="text-sm font-bold text-gray-500">{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TIPO: TEXT VISUAL (GRAMMAR) & TEXT READING */}
+            {(question.type === 'text-visual' || question.type === 'text-reading' || question.type === 'fill-blank') && (
+              <div className="flex flex-col items-center">
+                {question.visual && <div className="text-6xl mb-6 bg-white p-4 rounded-3xl shadow-sm">{question.visual}</div>}
+                
+                {question.story && (
+                  <div className="bg-yellow-50 border-2 border-yellow-200 p-4 rounded-2xl mb-6 w-full">
+                    <p className="text-lg font-medium text-gray-800 leading-relaxed">{question.story}</p>
+                  </div>
+                )}
+
+                <h3 className="text-xl font-bold text-center text-gray-800 mb-8">{question.text}</h3>
+                
+                <div className="w-full space-y-3">
+                  {question.options.map((opt, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedOption(idx)}
+                      className={`w-full p-4 rounded-xl border-4 text-left font-bold text-lg transition-all flex items-center justify-between gap-4 ${
+                        selectedOption === idx 
+                        ? 'border-purple-500 bg-purple-50 text-purple-700' 
+                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      <span className={`${selectedOption === idx ? 'pl-2 transition-all' : ''}`}>{opt.text}</span>
+                      {opt.sticker && (
+                        <span className="text-3xl bg-white p-2 rounded-lg shadow-sm border border-gray-100 flex-shrink-0 animate-in zoom-in">
+                          {opt.sticker}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TIPO: ORDER WORDS (WRITING) */}
+            {question.type === 'order-words' && (
+              <div className="flex flex-col items-center">
+                <div className="text-6xl mb-6 bg-white p-4 rounded-3xl shadow-sm">{question.visual}</div>
+                <h3 className="text-lg font-bold text-center text-gray-800 mb-6">{question.text}</h3>
+                
+                {/* Zona de Construcción */}
+                <div className="w-full min-h-[80px] bg-white border-dashed border-4 border-gray-300 rounded-2xl p-3 mb-8 flex flex-wrap gap-2 items-start">
+                  {orderedWords.map((word, idx) => (
+                    <span 
+                      key={idx} 
+                      onClick={() => setOrderedWords(orderedWords.filter((_, i) => i !== idx))}
+                      className="bg-orange-100 border-2 border-orange-400 text-orange-800 font-bold px-4 py-2 rounded-lg cursor-pointer hover:bg-orange-200"
+                    >
+                      {word}
+                    </span>
+                  ))}
+                  {orderedWords.length === 0 && <span className="text-gray-400 font-medium p-2">Toca las palabras abajo en orden...</span>}
+                </div>
+
+                {/* Palabras Disponibles */}
+                <div className="flex flex-wrap justify-center gap-3">
+                  {question.words.filter(w => !orderedWords.includes(w)).map((word, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setOrderedWords([...orderedWords, word])}
+                      className="bg-white border-2 border-gray-300 text-gray-700 font-bold text-lg px-5 py-3 rounded-xl shadow-sm hover:border-gray-400 hover:bg-gray-50 active:scale-95 transition-all"
+                    >
+                      {word}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TIPO: SPEAKING SIMULATION */}
+            {question.type === 'speaking-sim' && (
+              <div className="flex flex-col items-center">
+                <button 
+                  onClick={() => playAudioSimulation(question.audioPrompt)}
+                  className="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-6 shadow-sm hover:bg-blue-200"
+                >
+                  <Volume2 className="w-8 h-8" />
+                </button>
+                
+                <div className="text-7xl mb-6 bg-white p-6 rounded-[2rem] shadow-sm border-2 border-gray-100">{question.visual}</div>
+                
+                <div className="flex gap-4 w-full mb-8">
+                  {question.stickers.map((stk, idx) => (
+                    <div key={idx} className="flex-1 bg-yellow-100 border-2 border-yellow-300 rounded-xl p-3 text-center text-sm font-black text-yellow-800 transform rotate-[-2deg] shadow-sm">
+                      {stk}
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => {
+                    setIsRecording(true);
+                    setTimeout(() => { setIsRecording(false); setHasRecorded(true); }, 2500);
+                  }}
+                  className={`w-24 h-24 rounded-full flex items-center justify-center shadow-lg transition-all ${
+                    isRecording 
+                    ? 'bg-red-500 animate-pulse scale-110 shadow-red-300' 
+                    : hasRecorded 
+                      ? 'bg-green-500 text-white' 
+                      : 'bg-red-100 text-red-500 border-4 border-red-500'
+                  }`}
+                >
+                  {hasRecorded && !isRecording ? <CheckCircle2 className="w-12 h-12" /> : <Mic className="w-10 h-10" />}
+                </button>
+                <p className="mt-4 text-sm font-bold text-gray-500">
+                  {isRecording ? "¡Escuchando..." : hasRecorded ? "¡Excelente, grabado!" : "Presiona para hablar"}
+                </p>
+              </div>
+            )}
+
+          </div>
+
+          {/* Bottom Navigation */}
+          <div className="absolute bottom-0 w-full p-4 bg-white border-t border-gray-100">
+            <button
+              onClick={handleNextQuestion}
+              disabled={isNextDisabled}
+              className={`w-full py-4 rounded-2xl font-black text-lg flex items-center justify-center gap-2 transition-all ${
+                !isNextDisabled 
+                ? 'bg-gray-900 text-white shadow-lg active:scale-95' 
+                : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+              }`}
+            >
+              Siguiente <ArrowRight className="w-5 h-5" />
+            </button>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  if (appState === 'results') {
+    return (
+      <div className="min-h-screen bg-gray-100 p-4 md:p-8 flex justify-center font-sans">
+        <div className="max-w-2xl w-full bg-white rounded-[30px] shadow-2xl overflow-hidden border-8 border-yellow-400">
+          
+          {/* Header Diploma */}
+          <div className="bg-gradient-to-br from-yellow-400 to-yellow-600 p-8 text-center text-white relative">
+            <Award className="w-24 h-24 mx-auto mb-4 text-yellow-100" />
+            <h1 className="text-4xl font-black mb-2 uppercase tracking-tight">¡Misión Cumplida!</h1>
+            <p className="text-xl font-medium opacity-90">Reporte de Diagnóstico Oficial</p>
+            
+            <div className="mt-8 bg-white/20 p-4 rounded-2xl border-2 border-white/30 backdrop-blur-sm animate-pulse">
+              <div className="flex items-center justify-center gap-3 mb-1">
+                <Camera className="w-6 h-6 text-yellow-100" />
+                <h3 className="font-bold text-lg text-yellow-50">¡ATENCIÓN SUPERHÉROE!</h3>
+              </div>
+              <p className="text-sm font-medium">Toma una CAPTURA DE PANTALLA de esta página para guardar tus resultados y entregárselos a tu profesor.</p>
+            </div>
+          </div>
+
+          <div className="p-8">
+            {/* Datos del Alumno */}
+            <div className="bg-gray-50 rounded-2xl p-6 border-2 border-gray-200 mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
+              <div>
+                <p className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Héroe Evaluado</p>
+                <p className="text-2xl font-black text-gray-800">{studentName}</p>
+                <p className="text-gray-500 font-medium">Edad: {studentAge} años</p>
+              </div>
+              <div className="text-center md:text-right bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                <p className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Nivel Sugerido</p>
+                <p className="text-xl font-black text-blue-600">{assignedLevel?.name}</p>
+              </div>
+            </div>
+
+            {/* Justificación Pedagógica */}
+            <div className="mb-10">
+              <h3 className="text-lg font-black text-gray-800 mb-3 border-b-2 border-gray-100 pb-2">Justificación del Nivel</h3>
+              <p className="text-gray-600 leading-relaxed font-medium bg-blue-50 p-4 rounded-xl border-l-4 border-blue-500">
+                {assignedLevel?.justification}
+              </p>
+            </div>
+
+            {/* Desglose de Respuestas (Para el Maestro) */}
+            <div>
+              <h3 className="text-lg font-black text-gray-800 mb-4 border-b-2 border-gray-100 pb-2">Desglose de Respuestas (Docente)</h3>
+              <div className="space-y-6">
+                {CATEGORIES.map(cat => {
+                  const catAnswers = allAnswers.filter(a => a.category === cat.id);
+                  return (
+                    <div key={cat.id} className="border border-gray-200 rounded-xl overflow-hidden">
+                      <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+                        <div className="scale-75">{cat.icon}</div>
+                        <h4 className="font-bold text-gray-700">{cat.title}</h4>
+                      </div>
+                      <div className="divide-y divide-gray-100">
+                        {catAnswers.map((ans, i) => (
+                          <div key={i} className="p-4 flex gap-4 items-start hover:bg-gray-50">
+                            <div className="mt-1">
+                              {ans.isCorrect ? <CheckCircle2 className="w-5 h-5 text-green-500" /> : <AlertTriangle className="w-5 h-5 text-red-400" />}
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-sm font-bold text-gray-800 mb-1">Nivel {ans.level}: {ans.questionText}</p>
+                              <p className="text-xs text-gray-500">
+                                <span className="font-semibold text-gray-700">Respuesta Correcta Esperada:</span> {ans.expectedAnswer}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Botón para Volver al Inicio */}
+            <div className="mt-10 border-t-2 border-gray-100 pt-8 flex justify-center">
+              <button 
+                onClick={handleRestart}
+                className="w-full md:w-auto bg-blue-500 hover:bg-blue-600 text-white font-black text-xl py-4 px-10 rounded-2xl shadow-[0_6px_0_#1d4ed8] active:shadow-[0_0px_0_#1d4ed8] active:translate-y-[6px] transition-all flex items-center justify-center gap-3"
+              >
+                Volver al Inicio 🏠
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
